@@ -3,7 +3,6 @@ import { Routes, Route, useNavigate, Navigate, useLocation } from 'react-router-
 import { useAuth } from './context/AuthContext';
 import { campaignData } from './campaignData';
 import { initGA, logPageView } from './utils/analytics';
-import { initCrazyGames } from './utils/crazygames';
 import { checkAchievements } from './utils/achievements';
 import { startSession, endSession } from './utils/playerStats';
 
@@ -13,7 +12,7 @@ import EntryScreen from './components/EntryScreen';
 import AchievementToast from './components/AchievementToast';
 import InstallPrompt from './components/InstallPrompt';
 import AdBanner from './components/AdBanner';
-import { WEB_ADS_ENABLED } from './utils/buildTarget';
+import { WEB_ADS_ENABLED, IS_CRAZYGAMES } from './utils/buildTarget';
 import { Capacitor } from '@capacitor/core';
 import Game from './pages/Game';
 import TimeAttack from './pages/TimeAttack';
@@ -34,11 +33,9 @@ import DeleteAccount from './pages/DeleteAccount';
 
 function App() {
   const { currentUser, loading } = useAuth();
-  const [showIntro, setShowIntro] = useState(true);
-  const [levelIndex, setLevelIndex] = useState(() => {
-    const saved = localStorage.getItem('scrambl_level');
-    return saved !== null ? parseInt(saved, 10) : 0;
-  });
+  const [showIntro, setShowIntro] = useState(!IS_CRAZYGAMES);
+  // Read on every render (each navigation re-renders App) so the home screen never shows a stale level
+  const levelIndex = parseInt(localStorage.getItem('scrambl_level') || '0', 10);
   const [achievementQueue, setAchievementQueue] = useState([]);
   const [currentAchievement, setCurrentAchievement] = useState(null);
 
@@ -56,8 +53,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    initGA();
-    initCrazyGames();
+    if (!IS_CRAZYGAMES) initGA();
     startSession();
 
     // End session tracking on page unload
@@ -70,7 +66,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    logPageView(location.pathname);
+    if (!IS_CRAZYGAMES) logPageView(location.pathname);
   }, [location]);
 
   useEffect(() => {
@@ -115,7 +111,7 @@ function App() {
       <AchievementToast achievement={currentAchievement} onDone={handleAchievementDone} />
       
       {/* PWA Install Prompt */}
-      <InstallPrompt />
+      {!IS_CRAZYGAMES && <InstallPrompt />}
       
       <Routes>
         <Route path="/" element={

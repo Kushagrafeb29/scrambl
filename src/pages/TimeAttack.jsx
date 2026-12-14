@@ -10,6 +10,8 @@ import { logGameEvent } from '../utils/analytics';
 import { recordTimeAttackScore } from '../utils/playerStats';
 import { playPopSound, playSuccessChime, playVictorySound } from '../utils/audio';
 import Confetti from '../components/Confetti';
+import { IS_CRAZYGAMES } from '../utils/buildTarget';
+import { crazyGamesGameplayStart, crazyGamesGameplayStop } from '../utils/crazygames';
 import '../App.css';
 
 // Extract all jumbles from campaignData to create categorized pools
@@ -31,6 +33,8 @@ const TimeAttack = ({ onAchievementCheck }) => {
   const { currentUser } = useAuth();
   const wordPool = useMemo(() => generateWordPool(), []);
   
+  const knownWords = useMemo(() => new Set(campaignData.flatMap((l) => [l.puzzle.meta.answer, ...l.puzzle.jumbles.map((j) => j.answer)])), []);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [isGameOver, setIsGameOver] = useState(false);
   const [timeLeft, setTimeLeft] = useState(60);
@@ -51,6 +55,12 @@ const TimeAttack = ({ onAchievementCheck }) => {
       document.body.style.background = '';
     };
   }, []);
+
+  useEffect(() => {
+    if (!IS_CRAZYGAMES || !isPlaying) return;
+    crazyGamesGameplayStart();
+    return crazyGamesGameplayStop;
+  }, [isPlaying]);
 
   // Timer logic
   useEffect(() => {
@@ -131,7 +141,17 @@ const TimeAttack = ({ onAchievementCheck }) => {
       inputsRef.current[i + 1]?.focus();
     }
 
-    if (newGuess.join('') === currentWord.answer) {
+    const word = newGuess.join('');
+    // CrazyGames: any real word from the same letters counts (TEAM / MEAT / MATE)
+    const isAnagram = IS_CRAZYGAMES && knownWords.has(word)
+      && [...word].sort().join('') === [...currentWord.answer].sort().join('');
+    if (IS_CRAZYGAMES && word.length === currentWord.answer.length && word !== currentWord.answer && !isAnagram) {
+      setTimeout(() => {
+        setGuess((g) => (g.join('') === word ? g.map(() => '') : g));
+        inputsRef.current[0]?.focus();
+      }, 250);
+    }
+    if (word === currentWord.answer || isAnagram) {
       setScore(s => s + 1);
       setTimeLeft(t => t + 3);
       playSuccessChime();
@@ -187,7 +207,7 @@ const TimeAttack = ({ onAchievementCheck }) => {
   const isUrgent = timeLeft <= 10;
 
   return (
-    <div className="app-container" style={{ 
+    <div className="app-container time-attack" style={{ 
       minHeight: '100vh', 
       padding: '0 20px 40px',
       display: 'flex',
@@ -212,7 +232,7 @@ const TimeAttack = ({ onAchievementCheck }) => {
         /* ---------- START SCREEN ---------- */
         <div style={{ 
           textAlign: 'center', 
-          marginTop: '12vh',
+          marginTop: IS_CRAZYGAMES ? '0' : '12vh',
           maxWidth: '400px'
         }}>
           <div style={{
@@ -225,7 +245,7 @@ const TimeAttack = ({ onAchievementCheck }) => {
             <Timer size={48} color="white" />
           </div>
           <h2 style={{ color: 'white', fontSize: '1.8rem', marginBottom: '8px' }}>Time Attack</h2>
-          <p style={{ color: 'rgba(255,255,255,0.5)', margin: '0 0 30px', lineHeight: '1.6' }}>
+          <p style={{ color: IS_CRAZYGAMES ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.5)', margin: '0 0 30px', lineHeight: '1.6' }}>
             Unscramble as many words as you can in 60 seconds.<br/>
             <span style={{ color: '#10b981', fontWeight: 'bold' }}>+1 Score & +3s</span> for correct answers.<br/>
             <span style={{ color: '#ef4444', fontWeight: 'bold' }}>-1 Score</span> for skipping.
@@ -243,7 +263,7 @@ const TimeAttack = ({ onAchievementCheck }) => {
       ) : isGameOver ? (
         /* ---------- GAME OVER SCREEN ---------- */
         <div className="glass-panel meta-panel animate-fade" style={{ 
-          marginTop: '6vh',
+          marginTop: IS_CRAZYGAMES ? '0' : '6vh',
           background: 'white',
           maxWidth: '420px',
           width: '100%',
@@ -271,14 +291,14 @@ const TimeAttack = ({ onAchievementCheck }) => {
             {score}
           </div>
           <div style={{ display: 'flex', gap: '12px', flexDirection: 'column', width: '100%' }}>
-            <button onClick={handleShare} style={{ 
+            {!IS_CRAZYGAMES && <button onClick={handleShare} style={{ 
               padding: '16px', fontSize: '1.1rem', borderRadius: '16px', fontWeight: 'bold', width: '100%',
               background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)', color: 'white',
               border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
               boxShadow: '0 6px 20px rgba(99, 102, 241, 0.3)', transition: 'all 0.2s ease'
             }}>
               {copied ? <><Copy size={20} /> Copied to Clipboard!</> : <><Share2 size={20} /> Share Score</>}
-            </button>
+            </button>}
             <button className="btn btn-primary" onClick={startGame} style={{ 
               padding: '16px', fontSize: '1.1rem', borderRadius: '16px', fontWeight: 'bold', width: '100%' 
             }}>
@@ -343,7 +363,7 @@ const TimeAttack = ({ onAchievementCheck }) => {
             <div style={{ textAlign: 'center' }}>
               <div style={{ 
                 fontSize: '2.4rem', fontWeight: '800', letterSpacing: '0.3em',
-                color: 'rgba(255,255,255,0.4)', marginBottom: '30px',
+                color: IS_CRAZYGAMES ? '#fff' : 'rgba(255,255,255,0.4)', marginBottom: '30px',
                 textTransform: 'uppercase'
               }}>
                 {currentWord.jumble}

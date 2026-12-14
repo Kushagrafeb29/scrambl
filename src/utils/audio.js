@@ -1,4 +1,6 @@
 // Simple Web Audio API Synthesizer to avoid external assets
+import { isCrazyGamesMuted } from './crazygames';
+
 let audioCtx;
 
 function getContext() {
@@ -12,6 +14,7 @@ function getContext() {
 }
 
 const getVolume = (type) => {
+  if (isCrazyGamesMuted()) return 0;
   if (type === 'bgm') {
     return localStorage.getItem('scrambl_music_enabled') === 'false' ? 0 : 0.15;
   }
@@ -111,7 +114,7 @@ let bgmGain = null;
 let isBgmPlaying = false;
 
 export const startBGM = () => {
-  if (isBgmPlaying || localStorage.getItem('scrambl_music_enabled') === 'false') return;
+  if (isCrazyGamesMuted() || isBgmPlaying || localStorage.getItem('scrambl_music_enabled') === 'false') return;
   
   const ctx = getContext();
   bgmGain = ctx.createGain();

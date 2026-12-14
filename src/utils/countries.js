@@ -1,5 +1,6 @@
 // Country metadata for the campaign: flag, region and whether a painted backdrop exists.
 import { campaignData } from '../campaignData';
+import { asset } from './buildTarget';
 
 const META = {
   australia: ['🇦🇺', 'Oceania'], egypt: ['🇪🇬', 'Africa'], mexico: ['🇲🇽', 'Americas'], uk: ['🇬🇧', 'Europe'],
@@ -21,6 +22,8 @@ const META = {
 
 // Countries that have a painted background in /public
 const PAINTED = new Set(['australia', 'china', 'egypt', 'france', 'germany', 'india', 'italy', 'japan', 'mexico', 'russia', 'uk', 'usa']);
+// These pictures contain placeholder text or mock-up frames
+['germany', 'uk', 'france'].forEach((id) => PAINTED.delete(id));
 
 /** Ordered list of countries: { id, name, flag, region, startLevel, count, bg } */
 export const COUNTRIES = (() => {
@@ -33,7 +36,7 @@ export const COUNTRIES = (() => {
       byId.set(level.countryId, {
         id: level.countryId, name: level.countryName, flag, region,
         startLevel: level.id, count: 1,
-        bg: PAINTED.has(level.countryId) ? `/bg_${level.countryId}.png` : null,
+        bg: PAINTED.has(level.countryId) ? asset(`/bg_${level.countryId}.png`) : null,
       });
     }
   });

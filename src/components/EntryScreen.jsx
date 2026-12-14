@@ -6,7 +6,7 @@ import {
   Timer, Trophy, Award, BarChart3, Coins, ChevronRight, UserRound,
 } from 'lucide-react';
 import AdBanner from './AdBanner';
-import { WEB_ADS_ENABLED } from '../utils/buildTarget';
+import { WEB_ADS_ENABLED, IS_CRAZYGAMES, asset } from '../utils/buildTarget';
 import { countryForLevel, TOTAL_LEVELS, COUNTRIES, flagOf } from '../utils/countries';
 import { Capacitor } from '@capacitor/core';
 import './EntryScreen.css';
@@ -38,14 +38,14 @@ const EntryScreen = ({ currentUser, onAuthClick, levelIndex }) => {
       {/* Top bar */}
       <header className="home-top">
         <div className="brand">
-          <img src="/word_scrambl_logo.png" alt="" className="brand-mark" />
+          <img src={asset('/word_scrambl_logo.png')} alt="" className="brand-mark" />
           <div>
             <p className="brand-greeting">{greeting}{name ? `, ${name}` : ''}</p>
             <p className="brand-name">Word Scrambl</p>
           </div>
         </div>
         <div className="top-actions">
-          <button className="coin-chip" onClick={() => navigate('/shop')} aria-label={`${coins} coins`}>
+          <button className="coin-chip" onClick={() => { if (!IS_CRAZYGAMES) navigate('/shop'); }} aria-label={`${coins} coins`}>
             <Coins size={15} /> {coins}
           </button>
           <button className="round-btn" onClick={() => navigate('/settings')} aria-label="Settings">
@@ -103,7 +103,7 @@ const EntryScreen = ({ currentUser, onAuthClick, levelIndex }) => {
           { to: '/leaderboard', label: 'Rankings', icon: Trophy },
           { to: '/achievements', label: 'Awards', icon: Award },
           { to: '/stats', label: 'Stats', icon: BarChart3 },
-        ].map(({ to, label, icon: Icon }) => (
+        ].filter(({ to }) => !(IS_CRAZYGAMES && to === '/leaderboard')).map(({ to, label, icon: Icon }) => (
           <motion.button key={to} className="quick-item" onClick={() => navigate(to)} {...tap}>
             <span className="quick-icon"><Icon size={22} /></span>
             <span>{label}</span>
@@ -111,7 +111,7 @@ const EntryScreen = ({ currentUser, onAuthClick, levelIndex }) => {
         ))}
       </nav>
 
-      <div className="list-card">
+      {!IS_CRAZYGAMES && <div className="list-card">
         <button className="list-row" onClick={() => navigate('/shop')}>
           <ShoppingBag size={19} /> <span>{isNative ? 'Shop' : 'Support the game'}</span> <ChevronRight size={18} />
         </button>
@@ -129,7 +129,7 @@ const EntryScreen = ({ currentUser, onAuthClick, levelIndex }) => {
             <BookOpen size={19} /> <span>Word game blog</span> <ChevronRight size={18} />
           </button>
         )}
-      </div>
+      </div>}
 
       {/* Website-only: ad + SEO copy (never in the app) */}
       {WEB_ADS_ENABLED && !isNative && (
@@ -138,7 +138,7 @@ const EntryScreen = ({ currentUser, onAuthClick, levelIndex }) => {
         </div>
       )}
 
-      {!isNative && (
+      {!isNative && !IS_CRAZYGAMES && (
         <section className="seo-content">
           <h2>About Word Scrambl: the free daily word puzzle</h2>
           <p>

@@ -1,4 +1,5 @@
 import ReactGA from 'react-ga4';
+import { IS_CRAZYGAMES } from './buildTarget';
 
 const TRACKING_ID = "G-060JNPH3K4"; // From firebase.js measurementId
 
@@ -11,6 +12,7 @@ export const logPageView = (path) => {
 };
 
 export const logEvent = (category, action, label) => {
+  if (IS_CRAZYGAMES) return;
   ReactGA.event({
     category,
     action,
@@ -19,6 +21,7 @@ export const logEvent = (category, action, label) => {
 };
 
 export const logGameEvent = (level, action) => {
+  if (IS_CRAZYGAMES) return;
   ReactGA.event({
     category: "Game",
     action: action,

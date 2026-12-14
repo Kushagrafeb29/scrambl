@@ -5,4 +5,7 @@
 //   - android / androidtest: AdMob only
 //   - crazygames / portal: their own SDK only
 export const WEB_ADS_ENABLED = import.meta.env.MODE === 'production' || import.meta.env.MODE === 'development';
+export const IS_CRAZYGAMES = import.meta.env.MODE === 'crazygames';
+// CrazyGames serves the game from a sub-folder inside an iframe, so public files need relative paths there
+export const asset = (path) => (IS_CRAZYGAMES ? `.${path}` : path);
 export const IS_ANDROID_BUILD = import.meta.env.MODE === 'android' || import.meta.env.MODE === 'androidtest';

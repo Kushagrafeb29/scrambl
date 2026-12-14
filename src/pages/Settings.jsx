@@ -4,6 +4,7 @@ import { ChevronLeft, Volume2, VolumeX, Music, Settings as SettingsIcon, Trash2,
 import { toggleBGM } from '../utils/audio';
 import DeleteAccountSection from '../components/DeleteAccountSection';
 import ReportBug from '../components/ReportBug';
+import { IS_CRAZYGAMES } from '../utils/buildTarget';
 import '../App.css';
 
 const Settings = () => {
@@ -43,6 +44,7 @@ const Settings = () => {
     localStorage.removeItem('scrambl_achievements');
     localStorage.removeItem('scrambl_early_bird');
     setShowResetConfirm(false);
+    if (IS_CRAZYGAMES) { window.location.reload(); return; }
     alert('Progress has been reset. Returning to home.');
     navigate('/');
   };
@@ -90,9 +92,11 @@ const Settings = () => {
         
         <hr style={{ borderColor: 'var(--border-color)', margin: '10px 0' }} />
         
+        {!IS_CRAZYGAMES && <>
         <button className="btn btn-secondary" onClick={() => navigate('/privacy')}>Privacy Policy</button>
         <button className="btn btn-secondary" onClick={() => navigate('/terms')}>Terms of Service</button>
         <button className="btn btn-secondary" onClick={() => setShowBugReport(true)}>Report a Bug</button>
+        </>}
         {showBugReport && <ReportBug onClose={() => setShowBugReport(false)} />}
 
         <hr style={{ borderColor: 'var(--border-color)', margin: '10px 0' }} />
@@ -141,7 +145,7 @@ const Settings = () => {
           </div>
         )}
 
-        <DeleteAccountSection />
+        {!IS_CRAZYGAMES && <DeleteAccountSection />}
 
         {/* App Version */}
         <div style={{ 

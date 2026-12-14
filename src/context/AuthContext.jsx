@@ -14,6 +14,7 @@ import {
 } from 'firebase/auth';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { IS_CRAZYGAMES } from '../utils/buildTarget';
 
 const AuthContext = createContext();
 
@@ -23,7 +24,7 @@ export function useAuth() {
 
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!IS_CRAZYGAMES);
 
   function signup(email, password) {
     return createUserWithEmailAndPassword(auth, email, password);
@@ -65,6 +66,7 @@ export function AuthProvider({ children }) {
   }
 
   useEffect(() => {
+    if (IS_CRAZYGAMES) return; // external logins are not allowed there: everyone plays as a guest
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
       setLoading(false);

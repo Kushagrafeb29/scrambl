@@ -1,4 +1,7 @@
-export const campaignData = [
+import { cleanLevels } from './utils/levelFilter.js';
+import hints from './data/hints.js';
+
+const allLevels = [
   {
     id: 0,
     countryId: 'australia',
@@ -18186,3 +18189,24 @@ export const campaignData = [
     }
   },
 ];
+
+// import.meta.env is undefined when plain Node scripts (blog generator) read this file
+const MODE = import.meta.env ? import.meta.env.MODE : '';
+export const campaignData = cleanLevels(allLevels, hints);
+export { hints };
+
+// Builds before 1.0.6 used the full 1,451-level list. Move a saved level onto the cleaned list once,
+// and always keep it inside the list so an old save can never point past the last level.
+if (typeof localStorage !== 'undefined') {
+  try {
+    const saved = localStorage.getItem('scrambl_level');
+    if (saved !== null) {
+      let idx = parseInt(saved, 10) || 0;
+      if (MODE !== 'crazygames' && localStorage.getItem('scrambl_levelset') !== '2') {
+        idx = campaignData.filter((l) => l.orig < idx).length;
+      }
+      localStorage.setItem('scrambl_level', String(Math.max(0, Math.min(idx, campaignData.length - 1))));
+    }
+    localStorage.setItem('scrambl_levelset', '2');
+  } catch { /* storage blocked */ }
+}

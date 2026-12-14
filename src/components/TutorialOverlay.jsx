@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import './TutorialOverlay.css';
+import { asset } from '../utils/buildTarget';
 import { ChevronRight, Check } from 'lucide-react';
 
 const TutorialOverlay = ({ onComplete }) => {
@@ -56,7 +57,7 @@ const TutorialOverlay = ({ onComplete }) => {
       <div className="tutorial-backdrop" />
       <div className={`tutorial-modal animate-pop step-${step}`}>
         <div className="mascot-container">
-          <img src="/mascot.png" alt="Nutty the Squirrel" className="mascot-img" />
+          <img src={asset('/mascot.png')} alt="Nutty the Squirrel" className="mascot-img" />
         </div>
         <div className="tutorial-content-box">
           <h2>{steps[step].title}</h2>

@@ -34,3 +34,4 @@ dist_crazygames/
 dist_portal/
 .firebase/
 *.zip
+scripts/.hints-cache.json

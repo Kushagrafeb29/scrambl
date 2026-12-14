@@ -1,0 +1,52 @@
+/* Only active in the CrazyGames build (body.cg) */
+body.cg { -webkit-user-select: none; user-select: none; }
+body.cg input { -webkit-user-select: text; user-select: text; }
+
+.btn-icon { width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--border-color); background: #fff; color: var(--primary-color); cursor: pointer; }
+body.cg .quick-grid { grid-template-columns: repeat(3, 1fr); }
+body.cg .coin-chip { cursor: default; }
+body.cg .jumble-row.wrong { border-color: var(--error-color); animation: cgShake 0.4s; }
+@keyframes cgShake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+/* Desktop frames there are wide and short (from 821x462) */
+@media (min-width: 600px) and (max-height: 760px) {
+  body.cg #root { max-width: 860px; padding: 12px 20px; }
+  body.cg .app-container { gap: 12px; padding-bottom: 12px; }
+  body.cg .game-heading { margin: 4px 0 4px; }
+  body.cg .game-country { font-size: 1.6rem; margin: 2px 0; }
+  body.cg .game-instruction { max-width: none; font-size: 0.95rem; }
+  body.cg .jumbles-container { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  body.cg .jumble-row { align-items: center; }
+  body.cg .meta-panel { gap: 12px; padding: 16px 24px; max-width: 640px; width: 100%; margin: 0 auto; }
+  body.cg .clue-text { font-size: 1.05rem; line-height: 1.35; }
+  body.cg .char-input.large { width: 48px; height: 54px; font-size: 1.8rem; }
+  body.cg .available-letters, body.cg .hint-btn { margin-top: 0; }
+  body.cg .victory-card { padding: 0; }
+  body.cg .victory-title { font-size: 1.4rem; margin: 0; }
+  body.cg .victory-kicker { display: none; }
+  body.cg .victory-answer, body.cg .victory-definition, body.cg .victory-reward { margin-bottom: 8px; }
+  body.cg .victory-definition { padding: 8px 12px; }
+  body.cg .victory-next { padding: 12px; }
+  body.cg .meta-panel:has(.victory-card) .clue-text, body.cg .meta-panel:has(.victory-card) .available-letters { display: none; }
+  body.cg .time-attack { min-height: 0 !important; padding-bottom: 0 !important; }
+  body.cg .time-attack > .title { display: none; }
+  body.cg .time-attack .meta-panel > div:first-child { display: none !important; }
+  body.cg .time-attack .meta-panel { padding: 14px 24px !important; gap: 6px; }
+  body.cg .home { display: grid; grid-template-columns: 1.15fr 1fr; align-items: stretch; gap: 14px; padding: 0; }
+  body.cg .home-top, body.cg .home-footer { grid-column: 1 / -1; }
+  body.cg .journey { grid-row: 2 / 4; grid-column: 1; }
+}
+
+/* All builds. Level scene: same sky, rays and hills as the cover art, tinted per country */
+body.cg-scene { --s1: #4fc0f8; --s2: #d3f3ff; --h1: #57c15a; --h2: #3fae4e;
+  background: radial-gradient(75vw 30vh at 8% 104%, var(--h1) 99.6%, transparent), radial-gradient(85vw 27vh at 88% 104%, var(--h2) 99.6%, transparent),
+    repeating-conic-gradient(from 0deg at 50% 70%, rgba(255,255,255,.2) 0 9deg, transparent 9deg 18deg), linear-gradient(var(--s1), var(--s2) 80%) fixed;
+  background-blend-mode: normal; background-attachment: fixed; }
+body.cg-scene[data-tint="1"] { --s1: #ffc46b; --s2: #fff0cf; --h1: #eeb25a; --h2: #df9a45; }
+body.cg-scene[data-tint="2"] { --s1: #6fdcc6; --s2: #defaf1; --h1: #35ad8b; --h2: #239678; }
+body.cg-scene[data-tint="3"] { --s1: #ffabc2; --s2: #ffecf1; --h1: #7cc46a; --h2: #62b057; }
+body.cg-scene[data-tint="4"] { --s1: #b7a5fb; --s2: #efeaff; --h1: #7d6be0; --h2: #6a57cf; }
+body.cg-scene .game-kicker, body.cg-scene .game-country, body.cg-scene .game-instruction { color: #10324a; }
+body.cg-scene .game-instruction { font-weight: 600; }
+
+@media (max-width: 480px) { body.cg .char-input.large { width: 46px; height: 56px; font-size: 1.8rem; } }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { campaignData } from '../campaignData';
+import { campaignData, hints } from '../campaignData';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -22,8 +22,10 @@ import '../App.css';
 
 // StickyBanner removed for Monetag integration
 
-import { WEB_ADS_ENABLED } from '../utils/buildTarget';
-import { countryForLevel, flagOf } from '../utils/countries';
+import { WEB_ADS_ENABLED, IS_CRAZYGAMES, asset } from '../utils/buildTarget';
+import { isFamilyFriendly } from '../utils/levelFilter';
+import { crazyGamesGameplayStart, crazyGamesGameplayStop, crazyGamesHappytime } from '../utils/crazygames';
+import { COUNTRIES, countryForLevel, flagOf } from '../utils/countries';
 
 // Adsterra smartlink: website only. Compiled out of Android (AdMob-only) and portal builds.
 const SMARTLINK_URL = WEB_ADS_ENABLED ? "https://www.effectivecpmnetwork.com/cubvc6j8?key=b4a745e0a1cd15fc948537eb585d9f31" : null;
@@ -32,13 +34,14 @@ const JumbleRow = ({ jumbleData, onSolve, isSolved, index, onBonusWord }) => {
   const [guess, setGuess] = useState(new Array(jumbleData.answer.length).fill(''));
   const inputsRef = useRef([]);
   const [isChecking, setIsChecking] = useState(false);
+  const [isWrong, setIsWrong] = useState(false);
 
   useEffect(() => {
     setGuess(new Array(jumbleData.answer.length).fill(''));
   }, [jumbleData]);
 
   const handleChange = async (val, charIndex) => {
-    if (isSolved || isChecking) return;
+    if (isSolved || isChecking || isWrong) return;
     const newGuess = [...guess];
     newGuess[charIndex] = val.toUpperCase();
     setGuess(newGuess);
@@ -53,11 +56,12 @@ const JumbleRow = ({ jumbleData, onSolve, isSolved, index, onBonusWord }) => {
       if (guessedWord === jumbleData.answer) {
         onSolve(index, guessedWord);
       } else {
+        let isBonus = false;
         const jumbleChars = jumbleData.jumble.split('').sort().join('');
         const guessChars = guessedWord.split('').sort().join('');
         if (jumbleChars === guessChars && onBonusWord) {
           setIsChecking(true);
-          const isBonus = await onBonusWord(guessedWord);
+          isBonus = await onBonusWord(guessedWord);
           setIsChecking(false);
           if (isBonus) {
             setGuess(new Array(jumbleData.answer.length).fill(''));
@@ -65,6 +69,16 @@ const JumbleRow = ({ jumbleData, onSolve, isSolved, index, onBonusWord }) => {
               if (inputsRef.current[0]) inputsRef.current[0].focus();
             }, 50);
           }
+          if (isBonus) return;
+        }
+        if (IS_CRAZYGAMES) {
+          // Wrong word: shake the row, then clear it for another try
+          setIsWrong(true);
+          setTimeout(() => {
+            setIsWrong(false);
+            setGuess(new Array(jumbleData.answer.length).fill(''));
+            inputsRef.current[0]?.focus();
+          }, 350);
         }
       }
     }
@@ -77,7 +91,7 @@ const JumbleRow = ({ jumbleData, onSolve, isSolved, index, onBonusWord }) => {
   };
 
   return (
-    <div className={`jumble-row ${isSolved ? 'solved' : ''} animate-fade`} style={{ animationDelay: `${index * 0.1}s` }}>
+    <div className={`jumble-row ${isSolved ? 'solved' : ''} ${isWrong ? 'wrong' : 'animate-fade'}`} style={{ animationDelay: `${index * 0.1}s` }}>
       <div className="jumble-clue">{jumbleData.jumble}</div>
       <div className="input-group">
         {jumbleData.answer.split('').map((_, i) => (
@@ -128,10 +142,14 @@ function Game({ isDaily = false, onAchievementCheck }) {
   const [isAdFree, setIsAdFree] = useState(() => localStorage.getItem('scrambl_no_ads') === 'true');
   const [bonusNotification, setBonusNotification] = useState(null);
   const metaInputsRef = useRef([]);
+  const hintedRef = useRef(new Set()); // meta boxes filled by a hint
 
   const handleBonusWord = async (word) => {
     try {
-      const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`);
+      const res = await fetch(
+        `https://api.dictionaryapi.dev/api/v2/entries/en/${word.toLowerCase()}`,
+        IS_CRAZYGAMES ? { signal: AbortSignal.timeout(700) } : undefined // never hold up typing on a slow dictionary
+      );
       if (res.ok) {
         const coinsEarned = word.length;
         const currentCoins = parseInt(localStorage.getItem('scrambl_coins') || '0', 10);
@@ -180,27 +198,15 @@ function Game({ isDaily = false, onAchievementCheck }) {
       setSolvedJumbles(new Array(levelData.puzzle.jumbles.length).fill(null));
       setMetaGuess(new Array(levelData.puzzle.meta.answer.length).fill(''));
       setShowMeta(false);
+      hintedRef.current.clear();
       setShowConfetti(false);
       
-      if (isDaily) {
-        // Daily mode always gets a vibrant dedicated gradient
-        document.body.style.backgroundImage = 'none';
-        document.body.style.background = 'linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 70%, #533483 100%)';
-      } else {
-        const bgUrl = `/bg_${levelData.countryId}.png`;
-        const img = new Image();
-        img.onload = () => {
-          document.body.style.background = '';
-          document.body.style.backgroundImage = `url('${bgUrl}')`;
-        };
-        img.onerror = () => {
-          document.body.style.backgroundImage = 'none';
-          document.body.style.background = 'linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)';
-        };
-        img.src = bgUrl;
-      }
+      // One bright scene that matches the store art, tinted per country (headings stay readable)
+      document.body.classList.add('cg-scene');
+      document.body.dataset.tint = isDaily ? 4 : COUNTRIES.indexOf(countryForLevel(levelIndex)) % 5;
     }
     return () => {
+      document.body.classList.remove('cg-scene');
       document.body.style.backgroundImage = '';
       document.body.style.background = '';
     };
@@ -221,6 +227,25 @@ function Game({ isDaily = false, onAchievementCheck }) {
   const metaAnswer = levelData?.puzzle?.meta?.answer || '';
   const isMetaSolved = metaAnswer ? metaGuess.join('') === metaAnswer : false;
 
+  // CrazyGames: report when the player is actually playing (not on the victory card or in menus)
+  useEffect(() => {
+    if (!IS_CRAZYGAMES || isMetaSolved) return;
+    crazyGamesGameplayStart();
+    return crazyGamesGameplayStop;
+  }, [levelIndex, isMetaSolved]);
+
+  // CrazyGames (mostly desktop): keep the keyboard on the next empty box, then on Next Level
+  useEffect(() => {
+    if (!IS_CRAZYGAMES) return;
+    const t = setTimeout(() => {
+      const next = isMetaSolved
+        ? document.querySelector('.victory-next')
+        : [...document.querySelectorAll('.char-input:not(:disabled)')].find((el) => !el.value);
+      next?.focus();
+    }, 60);
+    return () => clearTimeout(t);
+  }, [levelIndex, solvedJumbles, showMeta, isMetaSolved]);
+
   const handleJumbleSolve = (index, word) => {
     const newSolved = [...solvedJumbles];
     newSolved[index] = word;
@@ -239,11 +264,19 @@ function Game({ isDaily = false, onAchievementCheck }) {
           newGuess[0] = answer[0];
           setMetaGuess(newGuess);
           
+          // Built-in clue first: works offline and needs no network
+          const local = hints[answer];
+          if (local) {
+            setMetaHint('');
+            setWordDefinition({ word: answer, partOfSpeech: local.pos, definition: local.def, example: '', phonetic: local.ph });
+            return;
+          }
           // Fetch dynamic hint and word definition
           fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${answer.toLowerCase()}`)
             .then(res => res.json())
             .then(data => {
-              if (data && data.length > 0 && data[0].meanings.length > 0) {
+              if (data && data.length > 0 && data[0].meanings.length > 0
+                && (!IS_CRAZYGAMES || isFamilyFriendly(data[0].meanings[0].definitions[0].definition))) {
                 const meaning = data[0].meanings[0];
                 const definition = meaning.definitions[0].definition.trim().replace(/[:;,]$/, '.');
                 setMetaHint(`Hint: ${definition}`);
@@ -272,6 +305,7 @@ function Game({ isDaily = false, onAchievementCheck }) {
     if (isMetaSolved) {
       setShowConfetti(true);
       playVictorySound();
+      crazyGamesHappytime();
       recordLevelComplete();
       
       // Track definition read
@@ -305,7 +339,8 @@ function Game({ isDaily = false, onAchievementCheck }) {
         });
       }
     });
-    return letters.sort(() => Math.random() - 0.5);
+    // Random order reshuffles on every keystroke; keep it still on CrazyGames
+    return IS_CRAZYGAMES ? letters.sort() : letters.sort(() => Math.random() - 0.5);
   };
 
   const handleMetaChange = (val, i) => {
@@ -317,6 +352,17 @@ function Game({ isDaily = false, onAchievementCheck }) {
 
     if (val && i < levelData.puzzle.meta.answer.length - 1) {
       metaInputsRef.current[i + 1]?.focus();
+    }
+
+    const full = newGuess.join('');
+    if (IS_CRAZYGAMES && full.length === metaAnswer.length && full !== metaAnswer) {
+      // Wrong answer: clear it for another try, keeping the free first letter and any hints
+      setTimeout(() => {
+        setMetaGuess(newGuess.map((c, idx) => (idx === 0 || hintedRef.current.has(idx) ? metaAnswer[idx] : '')));
+        setTimeout(() => {
+          [...document.querySelectorAll('.char-input:not(:disabled)')].find((el) => !el.value)?.focus();
+        }, 30);
+      }, 450);
     }
   };
 
@@ -351,6 +397,8 @@ function Game({ isDaily = false, onAchievementCheck }) {
       }
       return;
     }
+
+    if (IS_CRAZYGAMES) { safeCallback(); return; }
 
     const isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     if (isDev) {
@@ -501,6 +549,8 @@ function Game({ isDaily = false, onAchievementCheck }) {
       return;
     }
 
+    if (IS_CRAZYGAMES) { grantHint(); return; } // hints are free there until ads are enabled (Full Launch)
+
     const isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     if (isDev) {
       setTimeout(() => grantHint(), 1500);
@@ -521,6 +571,7 @@ function Game({ isDaily = false, onAchievementCheck }) {
       const randomIdx = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
       const newGuess = [...metaGuess];
       newGuess[randomIdx] = levelData.puzzle.meta.answer[randomIdx];
+      hintedRef.current.add(randomIdx);
       setMetaGuess(newGuess);
     }
   };
@@ -535,7 +586,7 @@ function Game({ isDaily = false, onAchievementCheck }) {
       {/* Confetti */}
       <Confetti active={showConfetti} />
 
-      {levelIndex === 0 && (
+      {levelIndex === 0 && !IS_CRAZYGAMES && (
         <TutorialOverlay onComplete={() => setIsTutorialActive(false)} />
       )}
 
@@ -625,7 +676,7 @@ function Game({ isDaily = false, onAchievementCheck }) {
 
               <p className="victory-reward">🪙 +{isDaily ? 5 : 2} coins</p>
 
-              {isDaily && (
+              {isDaily && !IS_CRAZYGAMES && (
                 <button className="btn btn-secondary share-btn-daily" onClick={handleShare} style={{ width: '100%', marginBottom: '10px' }}>
                   📋 Share Results
                 </button>

@@ -28,6 +28,9 @@ export default defineConfig(({ mode }) => {
           }
           if (isCrazyGames) {
             return stripWebAds(html)
+              .replace(/<noscript>[\s\S]*?<\/noscript>/, '')
+              .replace(/\s*<meta (property=|name="google-site)[^>]*>/g, '')
+              .replace(/<title>.*?<\/title>/, '<title>Word Scrambl</title>')
               .replace('<!-- MONETAG_PLACEHOLDER -->', '')
               .replace('<!-- CRAZYGAMES_SDK_PLACEHOLDER -->', '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>');
           }
